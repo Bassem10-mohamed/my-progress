@@ -1,4 +1,5 @@
 name: Deploy My Progress to GitHub Pages
+# Each fresh push creates one clean github-pages artifact; avoid rerunning upload jobs in the same run.
 
 on:
   push:
