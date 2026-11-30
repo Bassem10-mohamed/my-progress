@@ -38,7 +38,7 @@ const parseDate=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1
 function load(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch{return {}}}
 function weekDates(d){const s=new Date(d);s.setHours(12,0,0,0);s.setDate(s.getDate()-((s.getDay()+1)%7));return Array.from({length:7},(_,i)=>{const x=new Date(s);x.setDate(s.getDate()+i);return x})}
 const total=(o,ids)=>ids.reduce((n,id)=>n+(Number(o[id])||0),0);
-const done=(o,id)=>o['done_'+id]===true||(Number(o[id])||0)>0;
+const done=(o,id)=>typeof o['done_'+id]==='boolean'?o['done_'+id]:(Number(o[id])||0)>0;
 const score=o=>Math.round(tasks.filter(t=>done(o,t.id)).length/tasks.length*100);
 const fmt=n=>n>=60?(n/60).toFixed(n%60===0?0:1)+' س':n+' د';
 const dateLabel=d=>d.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
