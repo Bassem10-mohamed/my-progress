@@ -1,4 +1,4 @@
-const CACHE='my-progress-v2';
+const CACHE='my-progress-v3';
 
 // Handle notification clicks before loading the Firebase Messaging SDK.
 self.addEventListener('notificationclick', event => {
