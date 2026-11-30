@@ -29,102 +29,63 @@ button,input{font:inherit}button{cursor:pointer}.wrap{max-width:1050px;margin:au
 <script>
 const KEY='my-progress-data-v1';
 const tasks=[{id:'school',name:'المدرسة والمذاكرة',icon:'📚',goal:90},{id:'dart',name:'Dart والبرمجة',icon:'💻',goal:60},{id:'english',name:'اللغة الإنجليزية',icon:'🇬🇧',goal:20},{id:'play',name:'اللعب والترفيه',icon:'🎮',goal:60},{id:'rest',name:'الراحة',icon:'☕',goal:0}];
-const daysAr=['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
 const daysShort=['أحد','اثن','ثلا','أرب','خمي','جمع','سبت'];
 const messages=['كل إنجاز كبير بدأ بخطوة صغيرة. استمر! 🌱','مش لازم تكون مثالي، المهم تفضل مستمر 💪','ساعة تركيز النهارده ممكن تفرق في مستقبلك 🚀','خد نفس، رتّب أولوياتك، وابدأ من جديد ✨','أنت بتبني عادة، والعادة أقوى من الحماس 🔥','التقدم البسيط أحسن من الانتظار الطويل 💙','افتخر بنفسك على كل خطوة، حتى لو صغيرة 🏆'];
 let selected=new Date();selected.setHours(12,0,0,0);
 const $=id=>document.getElementById(id);
-function keyDate(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
-function parseDate(s){const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d,12)}
+const keyDate=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');
+const parseDate=s=>{const [y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d,12)};
 function load(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch{return {}}}
-function save(data){localStorage.setItem(KEY,JSON.stringify(data))}
-function weekStart(d){const x=new Date(d);x.setHours(12,0,0,0);const back=(x.getDay()+1)%7;x.setDate(x.getDate()-back);return x}
-function weekDates(d){const s=weekStart(d);return Array.from({length:7},(_,i)=>{const x=new Date(s);x.setDate(s.getDate()+i);return x})}
-function getDay(d){return load()[keyDate(d)]||{}}
-function total(obj,ids){return ids.reduce((n,id)=>n+(Number(obj[id])||0),0)}
-function scoreFor(obj){const relevant=tasks.filter(t=>t.goal>0);return Math.round(relevant.reduce((n,t)=>n+Math.min(1,(Number(obj[t.id])||0)/t.goal),0)/relevant.length*100)}
-function fmt(n){return n>=60?(n/60).toFixed(n%60===0?0:1)+' س':n+' د'}
-function render(){const d=selected;const obj=getDay(d);$('dateInput').value=keyDate(d);$('greeting').textContent=(keyDate(d)===keyDate(new Date())?'أهلاً بيك! 👋':'سجل يومك خطوة بخطوة ✍️');const score=scoreFor(obj);$('score').textContent=score+'%';$('ring').style.setProperty('--p',score+'%');$('heroText').textContent=score>=80?'ممتاز! يومك مليان إنجازات 👏':score>=40?'بداية كويسة، كمّل وهتوصل 💪':'كل دقيقة بتفرق. ابدأ بخطوة بسيطة النهارده 🌱';const learn=total(obj,['school','dart','english']);$('learnTime').textContent=fmt(learn);
-$('activities').innerHTML=tasks.map(t=>'<div class="activity"><div class="emoji">'+t.icon+'</div><div><b>'+t.name+'</b><small>'+(t.goal?'الهدف اليومي: '+fmt(t.goal):'وقت مفتوح')+'</small></div><div><input class="minutes" type="number" min="0" max="1440" step="5" inputmode="numeric" aria-label="دقائق '+t.name+'" id="v-'+t.id+'" value="'+(Number(obj[t.id])||'')+'" placeholder="0"><div class="unit">دقيقة</div></div></div>').join('');
-const dates=weekDates(d),data=load();let active=0,weekly=0;dates.forEach(x=>{const o=data[keyDate(x)]||{};if(total(o,['school','dart','english','play','rest'])>0)active++;weekly+=total(o,['school','dart','english'])});$('activeDays').textContent=active+' / 7';$('weekTime').textContent=(weekly/60).toFixed(weekly%60===0?0:1)+' س';$('weekLabel').textContent='من '+dates[0].toLocaleDateString('ar-EG',{day:'numeric',month:'short'})+' إلى '+dates[6].toLocaleDateString('ar-EG',{day:'numeric',month:'short'});$('days').innerHTML=dates.map(x=>{const o=data[keyDate(x)]||{},sc=scoreFor(o);return '<div class="day"><small>'+daysShort[(x.getDay()+6)%7]+'</small><b>'+x.getDate()+'</b><em>'+sc+'%</em></div>'}).join('');$('motivation').textContent=messages[(Math.floor(Date.now()/86400000)+d.getDate())%messages.length]}
-function saveDay(){const data=load(),obj={};for(const t of tasks){const v=Math.max(0,Math.min(1440,Number($('v-'+t.id).value)||0));obj[t.id]=v}data[keyDate(selected)]=obj;save(data);render();toast('اتحفظ نشاطك بنجاح! 💾')}
+function weekDates(d){const s=new Date(d);s.setHours(12,0,0,0);s.setDate(s.getDate()-((s.getDay()+1)%7));return Array.from({length:7},(_,i)=>{const x=new Date(s);x.setDate(s.getDate()+i);return x})}
+const total=(o,ids)=>ids.reduce((n,id)=>n+(Number(o[id])||0),0);
+const done=(o,id)=>o['done_'+id]===true||(Number(o[id])||0)>0;
+const score=o=>Math.round(tasks.filter(t=>done(o,t.id)).length/tasks.length*100);
+const fmt=n=>n>=60?(n/60).toFixed(n%60===0?0:1)+' س':n+' د';
+const dateLabel=d=>d.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+function render(){
+ const d=selected,o=load()[keyDate(d)]||{};
+ $('dateInput').value=keyDate(d);$('selectedDateLabel').textContent=dateLabel(d);
+ $('greeting').textContent=keyDate(d)===keyDate(new Date())?'أهلاً بيك! 👋':'سجل يومك خطوة بخطوة ✍️';
+ $('score').textContent=score(o)+'%';$('ring').style.setProperty('--p',score(o)+'%');
+ $('heroText').textContent=score(o)===100?'ممتاز! خلصت كل أنشطة اليوم 👏':score(o)>=60?'أداء رائع! فاضلك شوية وتكمل 💪':'ابدأ بأول مهمة، وكل خطوة بتفرق 🌱';
+ $('learnTime').textContent=fmt(total(o,['school','dart','english']));
+ $('activities').innerHTML=tasks.map(t=>'<div class="activity"><div class="emoji">'+t.icon+'</div><div class="activity-info"><b>'+t.name+'</b><small>'+(t.goal?'الهدف اليومي: '+fmt(t.goal):'وقت مفتوح')+'</small><label class="done-control"><input type="checkbox" id="done-'+t.id+'" '+(done(o,t.id)?'checked':'')+'><span>تم إنجاز النشاط</span></label></div><div><input class="minutes" type="number" min="0" max="1440" step="5" inputmode="numeric" aria-label="دقائق '+t.name+'" id="v-'+t.id+'" value="'+(Number(o[t.id])||'')+'" placeholder="0"><div class="unit">دقيقة</div></div></div>').join('');
+ const ds=weekDates(d),data=load();let active=0,weekly=0;
+ ds.forEach(x=>{const v=data[keyDate(x)]||{};if(tasks.some(t=>done(v,t.id)))active++;weekly+=total(v,['school','dart','english'])});
+ $('activeDays').textContent=active+' / 7';$('weekTime').textContent=(weekly/60).toFixed(weekly%60===0?0:1)+' س';
+ $('weekLabel').textContent='من '+ds[0].toLocaleDateString('ar-EG',{day:'numeric',month:'short'})+' إلى '+ds[6].toLocaleDateString('ar-EG',{day:'numeric',month:'short'});
+ $('days').innerHTML=ds.map(x=>'<div class="day"><small>'+daysShort[x.getDay()]+'</small><b>'+x.getDate()+'</b><em>'+score(data[keyDate(x)]||{})+'%</em></div>').join('');
+ $('motivation').textContent=messages[(Math.floor(Date.now()/86400000)+d.getDate())%messages.length];
+}
 function toast(s){$('toast').textContent=s;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2300)}
-function report(){const dates=weekDates(selected),data=load();let lines=dates.map(d=>{const o=data[keyDate(d)]||{};return d.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long'})+': '+scoreFor(o)+'% إنجاز — '+fmt(total(o,['school','dart','english']))+' تعلّم'});const totalLearn=dates.reduce((n,d)=>n+total(data[keyDate(d)]||{},['school','dart','english']),0);const active=dates.filter(d=>total(data[keyDate(d)]||{},['school','dart','english','play','rest'])>0).length;const w=window.open('','_blank');if(!w){toast('اسمح بالنوافذ المنبثقة لعرض التقرير');return}w.document.write('<html lang="ar" dir="rtl"><meta charset="utf-8"><title>تقرير My Progress</title><body style="font-family:Arial;padding:30px;line-height:2"><h1>📊 تقرير My Progress الأسبوعي</h1><p>من السبت إلى الجمعة</p><h2>إجمالي وقت التعلم: '+fmt(totalLearn)+'</h2><h3>أيام النشاط: '+active+' من 7</h3><hr>'+lines.map(x=>'<p>'+x+'</p>').join('')+'<hr><p>كل خطوة محسوبة. استمر! 🚀</p><button onclick="print()">طباعة / حفظ PDF</button>
-<script type="module">
-import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.0.0/firebase-app.js';
-import { getMessaging, getToken, onMessage, isSupported } from 'https://www.gstatic.com/firebasejs/13.0.0/firebase-messaging.js';
-
-const firebaseConfig = {
-  apiKey: "AIzaSyCkV_pD802fr9XRKHQWRk5jmP-c_C6kRnw",
-  authDomain: "my-process-64037.firebaseapp.com",
-  projectId: "my-process-64037",
-  storageBucket: "my-process-64037.firebasestorage.app",
-  messagingSenderId: "214652632189",
-  appId: "1:214652632189:web:7f99b1093aab247bf44514"
-};
-const vapidKey = "BMyQ6Jm7cmAHxr7D_iRLmRbnp_bFRa3i0814pWYGta5TzL2uODDwqb72xkqXEqA8NMOW-6eaAHSCOXfKOAsZ-Ic";
-const pushButton = document.getElementById('enablePushBtn');
-const pushStatus = document.getElementById('pushStatus');
-const TOKEN_KEY = 'my-progress-fcm-token-v1';
-let messaging = null;
-
-function setPushStatus(message, color) {
-  pushStatus.textContent = message;
-  pushStatus.style.color = color || 'var(--muted)';
+function saveDay(){const data=load(),o={};for(const t of tasks){o[t.id]=Math.max(0,Math.min(1440,Number($('v-'+t.id).value)||0));o['done_'+t.id]=$('done-'+t.id).checked}data[keyDate(selected)]=o;localStorage.setItem(KEY,JSON.stringify(data));render();toast('اتحفظ نشاطك وعلامات الإنجاز بنجاح! 💾')}
+function report(){
+ const ds=weekDates(selected),data=load(),lines=ds.map(d=>{const o=data[keyDate(d)]||{},finished=tasks.filter(t=>done(o,t.id)).map(t=>t.name).join('، ')||'لا توجد أنشطة مكتملة';return '<p><b>'+dateLabel(d)+'</b><br>'+score(o)+'% إنجاز — '+fmt(total(o,['school','dart','english']))+' تعلّم<br><small>'+finished+'</small></p>'});
+ const learning=ds.reduce((n,d)=>n+total(data[keyDate(d)]||{},['school','dart','english']),0),active=ds.filter(d=>tasks.some(t=>done(data[keyDate(d)]||{},t.id))).length;
+ const w=window.open('','_blank');if(!w){toast('اسمح بالنوافذ المنبثقة لعرض التقرير');return}
+ w.document.write('<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><title>تقرير My Progress</title><body style="font-family:Arial;padding:30px;line-height:2"><h1>📊 تقرير My Progress الأسبوعي</h1><p>من السبت إلى الجمعة</p><h2>إجمالي وقت التعلم: '+fmt(learning)+'</h2><h3>أيام النشاط: '+active+' من 7</h3><hr>'+lines.join('')+'<hr><p>كل خطوة محسوبة. استمر! 🚀</p><button onclick="window.print()">طباعة / حفظ PDF</button></body></html>');w.document.close();
 }
-async function setupMessaging() {
-  if (!('serviceWorker' in navigator) || !('Notification' in window) || !(await isSupported())) {
-    pushButton.disabled = true;
-    setPushStatus('هذا المتصفح لا يدعم إشعارات Firebase على هذا الجهاز.', 'var(--gold)');
-    return;
-  }
-  const app = initializeApp(firebaseConfig);
-  messaging = getMessaging(app);
-  onMessage(messaging, payload => {
-    const title = payload.notification?.title || payload.data?.title || 'My Progress 🚀';
-    const body = payload.notification?.body || payload.data?.body || 'عندك تحديث جديد.';
-    toast(title + ': ' + body);
-  });
-  if (Notification.permission === 'granted' && localStorage.getItem(TOKEN_KEY)) {
-    setPushStatus('الإشعارات مفعّلة على هذا الجهاز ✅', 'var(--cyan)');
-    pushButton.textContent = '✅ الإشعارات مفعّلة';
-  } else if (Notification.permission === 'denied') {
-    setPushStatus('الإشعارات محظورة من إعدادات المتصفح. اسمح بها للموقع ثم أعد المحاولة.', 'var(--gold)');
-  }
-}
-pushButton.addEventListener('click', async () => {
-  pushButton.disabled = true;
-  setPushStatus('جارٍ طلب الإذن وتسجيل هذا الجهاز…');
-  try {
-    if (!messaging) await setupMessaging();
-    if (!messaging) return;
-    const permission = await Notification.requestPermission();
-    if (permission !== 'granted') {
-      setPushStatus(permission === 'denied' ? 'تم رفض الإذن. غيّره من إعدادات الموقع في المتصفح.' : 'لم يتم منح إذن الإشعارات.');
-      return;
-    }
-    const registration = await navigator.serviceWorker.ready;
-    const token = await getToken(messaging, { vapidKey, serviceWorkerRegistration: registration });
-    if (!token) throw new Error('لم يتم إنشاء رمز تسجيل لهذا الجهاز.');
-    localStorage.setItem(TOKEN_KEY, token);
-    setPushStatus('تم تفعيل الإشعارات وتسجيل هذا الجهاز بنجاح ✅', 'var(--cyan)');
-    pushButton.textContent = '✅ الإشعارات مفعّلة';
-  } catch (error) {
-    console.error('FCM setup failed:', error);
-    setPushStatus('تعذّر التفعيل: ' + (error?.message || 'تحقق من إعدادات Firebase وFCM.'));
-  } finally {
-    pushButton.disabled = false;
-  }
-});
-setupMessaging().catch(error => {
-  console.error('Firebase Messaging initialization failed:', error);
-  setPushStatus('تعذّر تحميل خدمة الإشعارات. تحقق من إعدادات Firebase.');
-});
+$('saveBtn').addEventListener('click',saveDay);$('todayBtn').addEventListener('click',()=>{selected=new Date();selected.setHours(12,0,0,0);render()});
+$('dateInput').addEventListener('change',e=>{if(e.target.value){selected=parseDate(e.target.value);render()}});
+$('prevDay').addEventListener('click',()=>{selected.setDate(selected.getDate()-1);render()});$('nextDay').addEventListener('click',()=>{selected.setDate(selected.getDate()+1);render()});$('reportBtn').addEventListener('click',report);
+if('serviceWorker'in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(e=>console.error(e));render();
 </script>
-
-</body></html>');w.document.close()}
-$('saveBtn').addEventListener('click',saveDay);$('todayBtn').addEventListener('click',()=>{selected=new Date();selected.setHours(12,0,0,0);render()});$('dateInput').addEventListener('change',e=>{if(e.target.value){selected=parseDate(e.target.value);render()}});$('prevDay').addEventListener('click',()=>{selected.setDate(selected.getDate()-1);render()});$('nextDay').addEventListener('click',()=>{selected.setDate(selected.getDate()+1);render()});$('reportBtn').addEventListener('click',report);
-if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
-render();
+<style>
+.date-row{flex-wrap:wrap}.selected-date{width:100%;text-align:center;color:var(--cyan);font-weight:800;font-size:14px;padding:3px 0 7px}
+.activity{grid-template-columns:40px minmax(0,1fr) 92px}.activity-info{min-width:0}
+.done-control{display:flex;align-items:center;gap:7px;margin-top:9px;color:var(--cyan);font-size:12px;cursor:pointer}
+.done-control input{width:18px;height:18px;accent-color:#35c8b5;cursor:pointer}
+.activity:has(.done-control input:checked){background:#163b392b;border-radius:12px}
+@media(max-width:380px){.activity{grid-template-columns:34px minmax(0,1fr) 78px}.done-control{font-size:11px}}
+</style>
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.0.0/firebase-app.js';
+import {getMessaging,getToken,onMessage,isSupported} from 'https://www.gstatic.com/firebasejs/13.0.0/firebase-messaging.js';
+const config={apiKey:"AIzaSyCkV_pD802fr9XRKHQWRk5jmP-c_C6kRnw",authDomain:"my-process-64037.firebaseapp.com",projectId:"my-process-64037",storageBucket:"my-process-64037.firebasestorage.app",messagingSenderId:"214652632189",appId:"1:214652632189:web:7f99b1093aab247bf44514"};
+const vapidKey="BMyQ6Jm7cmAHxr7D_iRLmRbnp_bFRa3i0814pWYGta5TzL2uODDwqb72xkqXEqA8NMOW-6eaAHSCOXfKOAsZ-Ic",button=document.getElementById('enablePushBtn'),status=document.getElementById('pushStatus'),tokenKey='my-progress-fcm-token-v1';let messaging=null;
+function setStatus(s,c){status.textContent=s;status.style.color=c||'var(--muted)'}
+async function init(){if(!('serviceWorker'in navigator)||!('Notification'in window)||!(await isSupported())){button.disabled=true;setStatus('هذا المتصفح لا يدعم إشعارات Firebase على هذا الجهاز.','var(--gold)');return}messaging=getMessaging(initializeApp(config));onMessage(messaging,p=>{const t=p.notification?.title||p.data?.title||'My Progress 🚀',b=p.notification?.body||p.data?.body||'عندك تحديث جديد.';document.getElementById('toast').textContent=t+': '+b;document.getElementById('toast').classList.add('show')});if(Notification.permission==='granted'&&localStorage.getItem(tokenKey)){setStatus('الإشعارات مفعّلة على هذا الجهاز ✅','var(--cyan)');button.textContent='✅ الإشعارات مفعّلة'}else if(Notification.permission==='denied')setStatus('الإشعارات محظورة من إعدادات المتصفح. اسمح بها للموقع ثم أعد المحاولة.','var(--gold)')}
+button.addEventListener('click',async()=>{button.disabled=true;setStatus('جارٍ طلب الإذن وتسجيل هذا الجهاز…');try{if(!messaging)await init();if(!messaging)return;const permission=await Notification.requestPermission();if(permission!=='granted'){setStatus('لم يتم منح إذن الإشعارات.');return}const registration=await navigator.serviceWorker.ready,token=await getToken(messaging,{vapidKey,serviceWorkerRegistration:registration});if(!token)throw new Error('لم يتم إنشاء رمز تسجيل لهذا الجهاز.');localStorage.setItem(tokenKey,token);setStatus('تم تفعيل الإشعارات وتسجيل هذا الجهاز بنجاح ✅','var(--cyan)');button.textContent='✅ الإشعارات مفعّلة'}catch(e){console.error(e);setStatus('تعذّر التفعيل: '+(e.message||'تحقق من إعدادات Firebase.'))}finally{button.disabled=false}});
+init().catch(e=>{console.error(e);setStatus('تعذّر تحميل خدمة الإشعارات. تحقق من إعدادات Firebase.')});
 </script>
 </body></html>
