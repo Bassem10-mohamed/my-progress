@@ -24,7 +24,7 @@ button,input{font:inherit}button{cursor:pointer}.wrap{max-width:1050px;margin:au
 <aside>
 <div class="quote"><strong>💬 رسالة اليوم</strong><p id="motivation">كل إنجاز كبير بدأ بخطوة صغيرة. استمر! 🌱</p></div>
 <section class="panel"><h3>📆 ملخص الأسبوع</h3><p class="sub" id="weekLabel">من السبت إلى الجمعة</p><div class="days" id="days"></div><button class="report" id="reportBtn">📊 عرض تقرير الأسبوع</button><p class="note">الأسبوع محسوب من السبت إلى الجمعة، والتقرير الأسبوعي متاح يوم الجمعة.</p></section>
-<section class="panel" style="margin-top:14px"><h3>🔔 التنبيهات</h3><p class="sub">التذكيرات أثناء إغلاق التطبيق تحتاج ربط خدمة Push خارجية. لم يتم تفعيلها بعد.</p><span style="font-size:12px;color:var(--gold)">⏳ بانتظار إعداد خدمة الإشعارات</span></section>
+<section class="panel" style="margin-top:14px"><h3>🔔 الإشعارات</h3><p class="sub">فعّل الإشعارات لتصلك التنبيهات حتى عندما يكون التطبيق مغلقًا.</p><button class="report" id="enablePushBtn">🔔 تفعيل الإشعارات على هذا الجهاز</button><p class="note" id="pushStatus" role="status">لم يتم تفعيل الإشعارات على هذا الجهاز بعد.</p></section>
 </aside></div><div class="footer">صُنع للتقدم، مش للكمال 💙 · My Progress v1.0</div></div><div class="toast" id="toast"></div>
 <script>
 const KEY='my-progress-data-v1';
@@ -49,7 +49,80 @@ $('activities').innerHTML=tasks.map(t=>'<div class="activity"><div class="emoji"
 const dates=weekDates(d),data=load();let active=0,weekly=0;dates.forEach(x=>{const o=data[keyDate(x)]||{};if(total(o,['school','dart','english','play','rest'])>0)active++;weekly+=total(o,['school','dart','english'])});$('activeDays').textContent=active+' / 7';$('weekTime').textContent=(weekly/60).toFixed(weekly%60===0?0:1)+' س';$('weekLabel').textContent='من '+dates[0].toLocaleDateString('ar-EG',{day:'numeric',month:'short'})+' إلى '+dates[6].toLocaleDateString('ar-EG',{day:'numeric',month:'short'});$('days').innerHTML=dates.map(x=>{const o=data[keyDate(x)]||{},sc=scoreFor(o);return '<div class="day"><small>'+daysShort[(x.getDay()+6)%7]+'</small><b>'+x.getDate()+'</b><em>'+sc+'%</em></div>'}).join('');$('motivation').textContent=messages[(Math.floor(Date.now()/86400000)+d.getDate())%messages.length]}
 function saveDay(){const data=load(),obj={};for(const t of tasks){const v=Math.max(0,Math.min(1440,Number($('v-'+t.id).value)||0));obj[t.id]=v}data[keyDate(selected)]=obj;save(data);render();toast('اتحفظ نشاطك بنجاح! 💾')}
 function toast(s){$('toast').textContent=s;$('toast').classList.add('show');setTimeout(()=>$('toast').classList.remove('show'),2300)}
-function report(){const dates=weekDates(selected),data=load();let lines=dates.map(d=>{const o=data[keyDate(d)]||{};return d.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long'})+': '+scoreFor(o)+'% إنجاز — '+fmt(total(o,['school','dart','english']))+' تعلّم'});const totalLearn=dates.reduce((n,d)=>n+total(data[keyDate(d)]||{},['school','dart','english']),0);const active=dates.filter(d=>total(data[keyDate(d)]||{},['school','dart','english','play','rest'])>0).length;const w=window.open('','_blank');if(!w){toast('اسمح بالنوافذ المنبثقة لعرض التقرير');return}w.document.write('<html lang="ar" dir="rtl"><meta charset="utf-8"><title>تقرير My Progress</title><body style="font-family:Arial;padding:30px;line-height:2"><h1>📊 تقرير My Progress الأسبوعي</h1><p>من السبت إلى الجمعة</p><h2>إجمالي وقت التعلم: '+fmt(totalLearn)+'</h2><h3>أيام النشاط: '+active+' من 7</h3><hr>'+lines.map(x=>'<p>'+x+'</p>').join('')+'<hr><p>كل خطوة محسوبة. استمر! 🚀</p><button onclick="print()">طباعة / حفظ PDF</button></body></html>');w.document.close()}
+function report(){const dates=weekDates(selected),data=load();let lines=dates.map(d=>{const o=data[keyDate(d)]||{};return d.toLocaleDateString('ar-EG',{weekday:'long',day:'numeric',month:'long'})+': '+scoreFor(o)+'% إنجاز — '+fmt(total(o,['school','dart','english']))+' تعلّم'});const totalLearn=dates.reduce((n,d)=>n+total(data[keyDate(d)]||{},['school','dart','english']),0);const active=dates.filter(d=>total(data[keyDate(d)]||{},['school','dart','english','play','rest'])>0).length;const w=window.open('','_blank');if(!w){toast('اسمح بالنوافذ المنبثقة لعرض التقرير');return}w.document.write('<html lang="ar" dir="rtl"><meta charset="utf-8"><title>تقرير My Progress</title><body style="font-family:Arial;padding:30px;line-height:2"><h1>📊 تقرير My Progress الأسبوعي</h1><p>من السبت إلى الجمعة</p><h2>إجمالي وقت التعلم: '+fmt(totalLearn)+'</h2><h3>أيام النشاط: '+active+' من 7</h3><hr>'+lines.map(x=>'<p>'+x+'</p>').join('')+'<hr><p>كل خطوة محسوبة. استمر! 🚀</p><button onclick="print()">طباعة / حفظ PDF</button>
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.0.0/firebase-app.js';
+import { getMessaging, getToken, onMessage, isSupported } from 'https://www.gstatic.com/firebasejs/13.0.0/firebase-messaging.js';
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCkV_pD802fr9XRKHQWRk5jmP-c_C6kRnw",
+  authDomain: "my-process-64037.firebaseapp.com",
+  projectId: "my-process-64037",
+  storageBucket: "my-process-64037.firebasestorage.app",
+  messagingSenderId: "214652632189",
+  appId: "1:214652632189:web:7f99b1093aab247bf44514"
+};
+const vapidKey = "BMyQ6Jm7cmAHxr7D_iRLmRbnp_bFRa3i0814pWYGta5TzL2uODDwqb72xkqXEqA8NMOW-6eaAHSCOXfKOAsZ-Ic";
+const pushButton = document.getElementById('enablePushBtn');
+const pushStatus = document.getElementById('pushStatus');
+const TOKEN_KEY = 'my-progress-fcm-token-v1';
+let messaging = null;
+
+function setPushStatus(message, color) {
+  pushStatus.textContent = message;
+  pushStatus.style.color = color || 'var(--muted)';
+}
+async function setupMessaging() {
+  if (!('serviceWorker' in navigator) || !('Notification' in window) || !(await isSupported())) {
+    pushButton.disabled = true;
+    setPushStatus('هذا المتصفح لا يدعم إشعارات Firebase على هذا الجهاز.', 'var(--gold)');
+    return;
+  }
+  const app = initializeApp(firebaseConfig);
+  messaging = getMessaging(app);
+  onMessage(messaging, payload => {
+    const title = payload.notification?.title || payload.data?.title || 'My Progress 🚀';
+    const body = payload.notification?.body || payload.data?.body || 'عندك تحديث جديد.';
+    toast(title + ': ' + body);
+  });
+  if (Notification.permission === 'granted' && localStorage.getItem(TOKEN_KEY)) {
+    setPushStatus('الإشعارات مفعّلة على هذا الجهاز ✅', 'var(--cyan)');
+    pushButton.textContent = '✅ الإشعارات مفعّلة';
+  } else if (Notification.permission === 'denied') {
+    setPushStatus('الإشعارات محظورة من إعدادات المتصفح. اسمح بها للموقع ثم أعد المحاولة.', 'var(--gold)');
+  }
+}
+pushButton.addEventListener('click', async () => {
+  pushButton.disabled = true;
+  setPushStatus('جارٍ طلب الإذن وتسجيل هذا الجهاز…');
+  try {
+    if (!messaging) await setupMessaging();
+    if (!messaging) return;
+    const permission = await Notification.requestPermission();
+    if (permission !== 'granted') {
+      setPushStatus(permission === 'denied' ? 'تم رفض الإذن. غيّره من إعدادات الموقع في المتصفح.' : 'لم يتم منح إذن الإشعارات.');
+      return;
+    }
+    const registration = await navigator.serviceWorker.ready;
+    const token = await getToken(messaging, { vapidKey, serviceWorkerRegistration: registration });
+    if (!token) throw new Error('لم يتم إنشاء رمز تسجيل لهذا الجهاز.');
+    localStorage.setItem(TOKEN_KEY, token);
+    setPushStatus('تم تفعيل الإشعارات وتسجيل هذا الجهاز بنجاح ✅', 'var(--cyan)');
+    pushButton.textContent = '✅ الإشعارات مفعّلة';
+  } catch (error) {
+    console.error('FCM setup failed:', error);
+    setPushStatus('تعذّر التفعيل: ' + (error?.message || 'تحقق من إعدادات Firebase وFCM.'));
+  } finally {
+    pushButton.disabled = false;
+  }
+});
+setupMessaging().catch(error => {
+  console.error('Firebase Messaging initialization failed:', error);
+  setPushStatus('تعذّر تحميل خدمة الإشعارات. تحقق من إعدادات Firebase.');
+});
+</script>
+
+</body></html>');w.document.close()}
 $('saveBtn').addEventListener('click',saveDay);$('todayBtn').addEventListener('click',()=>{selected=new Date();selected.setHours(12,0,0,0);render()});$('dateInput').addEventListener('change',e=>{if(e.target.value){selected=parseDate(e.target.value);render()}});$('prevDay').addEventListener('click',()=>{selected.setDate(selected.getDate()-1);render()});$('nextDay').addEventListener('click',()=>{selected.setDate(selected.getDate()+1);render()});$('reportBtn').addEventListener('click',report);
 if('serviceWorker' in navigator && location.protocol.startsWith('http'))navigator.serviceWorker.register('./sw.js').catch(()=>{});
 render();
