@@ -1,4 +1,5 @@
-import admin from 'firebase-admin';
+import { initializeApp, cert } from 'firebase-admin/app';
+import { getMessaging } from 'firebase-admin/messaging';
 
 const serviceAccountRaw = process.env.FIREBASE_SERVICE_ACCOUNT;
 const token = process.env.FCM_DEVICE_TOKEN;
@@ -8,7 +9,7 @@ if (!serviceAccountRaw || !token) {
 }
 
 const serviceAccount = JSON.parse(serviceAccountRaw);
-admin.initializeApp({ credential: admin.credential.cert(serviceAccount) });
+initializeApp({ credential: cert(serviceAccount) });
 
 const now = new Date();
 const weekday = new Intl.DateTimeFormat('en-US', {
@@ -45,7 +46,7 @@ const message = {
 };
 
 try {
-  const result = await admin.messaging().send(message);
+  const result = await getMessaging().send(message);
   console.log(`Notification sent successfully: ${result}`);
 } catch (error) {
   if (error.code === 'messaging/registration-token-not-registered' ||
