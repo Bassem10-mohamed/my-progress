@@ -1,8 +1,10 @@
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:intl/intl.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
@@ -12,13 +14,13 @@ final notices=FlutterLocalNotificationsPlugin();
 const tasks=[('school','المدرسة والمذاكرة','📚','90 دقيقة'),('dart','Dart والبرمجة','💻','60 دقيقة'),('english','اللغة الإنجليزية','🇬🇧','20 دقيقة'),('play','اللعب والترفيه','🎮','ساعة'),('rest','الراحة','☕','وقت مفتوح')];
 
 Future<void> main() async {
- WidgetsFlutterBinding.ensureInitialized(); Intl.defaultLocale='ar'; tzdata.initializeTimeZones();
+ WidgetsFlutterBinding.ensureInitialized(); await initializeDateFormatting('ar'); Intl.defaultLocale='ar'; tzdata.initializeTimeZones();
  try { final z=await FlutterTimezone.getLocalTimezone(); tz.setLocalLocation(tz.getLocation(z.identifier)); } catch (_) { tz.setLocalLocation(tz.getLocation('Asia/Riyadh')); }
  await notices.initialize(const InitializationSettings(android:AndroidInitializationSettings('@mipmap/ic_launcher')));
  await notices.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.requestNotificationsPermission();
  runApp(const App());
 }
-class App extends StatelessWidget { const App({super.key}); @override Widget build(BuildContext c)=>MaterialApp(debugShowCheckedModeBanner:false,title:'My Progress',theme:ThemeData(brightness:Brightness.dark,scaffoldBackgroundColor:bg,colorScheme:const ColorScheme.dark(primary:blue,secondary:mint),useMaterial3:true),home:const Home()); }
+class App extends StatelessWidget { const App({super.key}); @override Widget build(BuildContext c)=>MaterialApp(debugShowCheckedModeBanner:false,title:'My Progress',theme:ThemeData(brightness:Brightness.dark,scaffoldBackgroundColor:bg,colorScheme:const ColorScheme.dark(primary:blue,secondary:mint),useMaterial3:true),locale:const Locale('ar'), supportedLocales:const [Locale('ar')], localizationsDelegates:GlobalMaterialLocalizations.delegates, home:const Home()); }
 class Home extends StatefulWidget { const Home({super.key}); @override State<Home> createState()=>_HomeState(); }
 class _HomeState extends State<Home>{
  DateTime day=DateTime.now(); Map<String,dynamic> data={}; List<String> times=[]; final values=<String,TextEditingController>{}; final checks=<String,bool>{}; bool busy=true;
