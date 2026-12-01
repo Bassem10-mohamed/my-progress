@@ -19,6 +19,64 @@ jobs:
           cache: true
       - name: Generate Android project
         run: flutter create --platforms=android --org com.bassem.myprogress --project-name my_progress .
+      - name: Enable core library desugaring
+        working-directory: .
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          gradle_kts = Path("android_app/android/app/build.gradle.kts")
+          gradle_groovy = Path("android_app/android/app/build.gradle")
+
+          if gradle_kts.exists():
+              path = gradle_kts
+              text = path.read_text()
+              if "isCoreLibraryDesugaringEnabled = true" not in text:
+                  text, count = re.subn(
+                      r"(compileOptions\\s*\\{)",
+                      r"\\1\\n        isCoreLibraryDesugaringEnabled = true",
+                      text,
+                      count=1,
+                  )
+                  if count != 1:
+                      raise SystemExit("Could not find compileOptions in build.gradle.kts")
+              if "desugar_jdk_libs" not in text:
+                  text, count = re.subn(
+                      r"(dependencies\\s*\\{)",
+                      r'\\1\\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")',
+                      text,
+                      count=1,
+                  )
+                  if count != 1:
+                      raise SystemExit("Could not find dependencies in build.gradle.kts")
+              path.write_text(text)
+          elif gradle_groovy.exists():
+              path = gradle_groovy
+              text = path.read_text()
+              if "coreLibraryDesugaringEnabled true" not in text:
+                  text, count = re.subn(
+                      r"(compileOptions\\s*\\{)",
+                      r"\\1\\n        coreLibraryDesugaringEnabled true",
+                      text,
+                      count=1,
+                  )
+                  if count != 1:
+                      raise SystemExit("Could not find compileOptions in build.gradle")
+              if "desugar_jdk_libs" not in text:
+                  text, count = re.subn(
+                      r"(dependencies\\s*\\{)",
+                      r"\\1\\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'",
+                      text,
+                      count=1,
+                  )
+                  if count != 1:
+                      raise SystemExit("Could not find dependencies in build.gradle")
+              path.write_text(text)
+          else:
+              raise SystemExit("Android app Gradle file was not generated")
+          print("Core library desugaring enabled.")
+          PY
       - name: Get dependencies
         run: flutter pub get
       - name: Build release APK
