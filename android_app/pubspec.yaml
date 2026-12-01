@@ -12,7 +12,6 @@ dependencies:
   shared_preferences: ^2.5.3
   flutter_local_notifications: ^19.4.0
   timezone: ^0.10.1
-  flutter_timezone: ^4.1.1
   intl: ^0.20.2
 dev_dependencies:
   flutter_test:
