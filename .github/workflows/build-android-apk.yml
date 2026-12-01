@@ -39,14 +39,14 @@ jobs:
                   isCoreLibraryDesugaringEnabled = true
               }"""
                   if "android {" not in text:
-                      raise SystemExit("No android { block found. Gradle file contents:\\n" + text)
+                      raise SystemExit("No android { block found. Gradle file contents:\n" + text)
                   text = text.replace("android {", block, 1)
               if "desugar_jdk_libs" not in text:
                   dependency = 'coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")'
                   if "dependencies {" in text:
-                      text = text.replace("dependencies {", "dependencies {\\n    " + dependency, 1)
+                      text = text.replace("dependencies {", "dependencies {\n    " + dependency, 1)
                   else:
-                      text += "\\ndependencies {\\n    " + dependency + "\\n}\\n"
+                      text += "\ndependencies {\n    " + dependency + "\n}\n"
               path.write_text(text)
 
           elif groovy.exists():
@@ -60,14 +60,14 @@ jobs:
                   coreLibraryDesugaringEnabled true
               }"""
                   if "android {" not in text:
-                      raise SystemExit("No android { block found. Gradle file contents:\\n" + text)
+                      raise SystemExit("No android { block found. Gradle file contents:\n" + text)
                   text = text.replace("android {", block, 1)
               if "desugar_jdk_libs" not in text:
                   dependency = "coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'"
                   if "dependencies {" in text:
-                      text = text.replace("dependencies {", "dependencies {\\n    " + dependency, 1)
+                      text = text.replace("dependencies {", "dependencies {\n    " + dependency, 1)
                   else:
-                      text += "\\ndependencies {\\n    " + dependency + "\\n}\\n"
+                      text += "\ndependencies {\n    " + dependency + "\n}\n"
               path.write_text(text)
           else:
               raise SystemExit("Android app Gradle file was not generated")
