@@ -26,56 +26,74 @@ jobs:
           from pathlib import Path
           import re
 
-          gradle_kts = Path("android_app/android/app/build.gradle.kts")
-          gradle_groovy = Path("android_app/android/app/build.gradle")
+          kts = Path("android_app/android/app/build.gradle.kts")
+          groovy = Path("android_app/android/app/build.gradle")
 
-          if gradle_kts.exists():
-              path = gradle_kts
+          if kts.exists():
+              path = kts
               text = path.read_text()
               if "isCoreLibraryDesugaringEnabled = true" not in text:
-                  text, count = re.subn(
-                      r"(compileOptions\\s*\\{)",
-                      r"\\1\\n        isCoreLibraryDesugaringEnabled = true",
-                      text,
-                      count=1,
-                  )
-                  if count != 1:
-                      raise SystemExit("Could not find compileOptions in build.gradle.kts")
+                  if re.search(r"compileOptions\\s*\\{", text):
+                      text = re.sub(
+                          r"(compileOptions\\s*\\{)",
+                          r"\\1\\n        isCoreLibraryDesugaringEnabled = true",
+                          text,
+                          count=1,
+                      )
+                  else:
+                      # Newer Flutter templates may omit compileOptions entirely.
+                      text, count = re.subn(
+                          r"(android\\s*\\{)",
+                          r"\\1\\n    compileOptions {\\n        sourceCompatibility = JavaVersion.VERSION_1_8\\n        targetCompatibility = JavaVersion.VERSION_1_8\\n        isCoreLibraryDesugaringEnabled = true\\n    }",
+                          text,
+                          count=1,
+                      )
+                      if count != 1:
+                          raise SystemExit("Could not find android block in build.gradle.kts")
               if "desugar_jdk_libs" not in text:
-                  text, count = re.subn(
-                      r"(dependencies\\s*\\{)",
-                      r'\\1\\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")',
-                      text,
-                      count=1,
-                  )
-                  if count != 1:
-                      raise SystemExit("Could not find dependencies in build.gradle.kts")
+                  if "dependencies {" not in text:
+                      text += '\\ndependencies {\\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")\\n}\\n'
+                  else:
+                      text = text.replace(
+                          "dependencies {",
+                          'dependencies {\\n    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")',
+                          1,
+                      )
               path.write_text(text)
-          elif gradle_groovy.exists():
-              path = gradle_groovy
+
+          elif groovy.exists():
+              path = groovy
               text = path.read_text()
               if "coreLibraryDesugaringEnabled true" not in text:
-                  text, count = re.subn(
-                      r"(compileOptions\\s*\\{)",
-                      r"\\1\\n        coreLibraryDesugaringEnabled true",
-                      text,
-                      count=1,
-                  )
-                  if count != 1:
-                      raise SystemExit("Could not find compileOptions in build.gradle")
+                  if re.search(r"compileOptions\\s*\\{", text):
+                      text = re.sub(
+                          r"(compileOptions\\s*\\{)",
+                          r"\\1\\n        coreLibraryDesugaringEnabled true",
+                          text,
+                          count=1,
+                      )
+                  else:
+                      text, count = re.subn(
+                          r"(android\\s*\\{)",
+                          r"\\1\\n    compileOptions {\\n        sourceCompatibility JavaVersion.VERSION_1_8\\n        targetCompatibility JavaVersion.VERSION_1_8\\n        coreLibraryDesugaringEnabled true\\n    }",
+                          text,
+                          count=1,
+                      )
+                      if count != 1:
+                          raise SystemExit("Could not find android block in build.gradle")
               if "desugar_jdk_libs" not in text:
-                  text, count = re.subn(
-                      r"(dependencies\\s*\\{)",
-                      r"\\1\\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'",
-                      text,
-                      count=1,
-                  )
-                  if count != 1:
-                      raise SystemExit("Could not find dependencies in build.gradle")
+                  if "dependencies {" not in text:
+                      text += "\\ndependencies {\\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'\\n}\\n"
+                  else:
+                      text = text.replace(
+                          "dependencies {",
+                          "dependencies {\\n    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs:2.1.4'",
+                          1,
+                      )
               path.write_text(text)
           else:
               raise SystemExit("Android app Gradle file was not generated")
-          print("Core library desugaring enabled.")
+          print("Core library desugaring configured.")
           PY
       - name: Get dependencies
         run: flutter pub get
