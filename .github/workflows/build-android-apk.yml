@@ -75,8 +75,10 @@ jobs:
           PY
       - name: Get dependencies
         run: flutter pub get
+      - name: Apply Dart lint fixes
+        run: dart fix --apply
       - name: Format Dart source
-        run: dart format lib
+        run: dart format lib test
       - name: Analyze Dart source
         run: flutter analyze
       - name: Build release APK
