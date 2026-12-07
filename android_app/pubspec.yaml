@@ -7,6 +7,8 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
+  firebase_core: ^4.2.1
+  firebase_messaging: ^16.0.4
   flutter_localizations:
     sdk: flutter
   shared_preferences: ^2.5.3
