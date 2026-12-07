@@ -3,6 +3,8 @@
 
 import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:intl/intl.dart';
@@ -15,11 +17,78 @@ const bg=Color(0xFF0B1220), panel=Color(0xFF121D2E), panel2=Color(0xFF1A2940), b
 final notices=FlutterLocalNotificationsPlugin();
 const tasks=[('contest','مهمة المسابقة اليومية','🏆','أولوية يومية'),('school','المدرسة والمذاكرة','📚','90 دقيقة'),('dart','Dart والبرمجة','💻','60 دقيقة'),('business','البيزنس والإدارة','📈','حسب الخطة الأسبوعية'),('project','المشروع العملي','🚀','2–4 ساعات أسبوعيًا'),('english','اللغة الإنجليزية','🇬🇧','20 دقيقة'),('play','اللعب والترفيه','🎮','ساعة'),('rest','الراحة','☕','وقت مفتوح')];
 
+const remoteChannel = AndroidNotificationChannel(
+  'my_progress_remote',
+  'إشعارات My Progress',
+  description: 'التذكيرات والإشعارات المرسلة إلى تطبيق My Progress',
+  importance: Importance.high,
+);
+
+Future<void> initializeFirebaseTopic() async {
+  try {
+    await Firebase.initializeApp();
+
+    final androidNotifications =
+        notices.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    await androidNotifications?.createNotificationChannel(remoteChannel);
+
+    final messaging = FirebaseMessaging.instance;
+    final permission = await messaging.requestPermission(
+      alert: true,
+      badge: true,
+      sound: true,
+    );
+
+    if (permission.authorizationStatus == AuthorizationStatus.authorized ||
+        permission.authorizationStatus == AuthorizationStatus.provisional) {
+      await messaging.subscribeToTopic('my_progress_device');
+    }
+
+    // Firebase normally carries topic subscriptions across token rotation.
+    // Re-subscribing here makes recovery explicit after a token refresh.
+    messaging.onTokenRefresh.listen((_) async {
+      try {
+        await messaging.subscribeToTopic('my_progress_device');
+      } catch (error) {
+        debugPrint('FCM topic resubscribe failed: $error');
+      }
+    });
+
+    // FCM notification payloads are displayed by Android while the app is
+    // backgrounded. Show them locally while the app is in the foreground.
+    FirebaseMessaging.onMessage.listen((message) async {
+      final notification = message.notification;
+      if (notification == null) return;
+      await notices.show(
+        message.hashCode,
+        notification.title ?? 'My Progress',
+        notification.body ?? '',
+        NotificationDetails(
+          android: AndroidNotificationDetails(
+            remoteChannel.id,
+            remoteChannel.name,
+            channelDescription: remoteChannel.description,
+            importance: Importance.high,
+            priority: Priority.high,
+          ),
+        ),
+      );
+    });
+
+    debugPrint('Firebase topic subscription initialized.');
+  } catch (error) {
+    // Keep the offline tracker usable even if Firebase config or internet
+    // is temporarily unavailable. Topic subscription is retried next launch.
+    debugPrint('Firebase notifications unavailable: $error');
+  }
+}
+
 Future<void> main() async {
  WidgetsFlutterBinding.ensureInitialized(); await initializeDateFormatting('ar'); Intl.defaultLocale='ar'; tzdata.initializeTimeZones();
  tz.setLocalLocation(tz.getLocation('Asia/Riyadh'));
  await notices.initialize(const InitializationSettings(android:AndroidInitializationSettings('@mipmap/ic_launcher')));
  await notices.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>()?.requestNotificationsPermission();
+ await initializeFirebaseTopic();
  runApp(const App());
 }
 class App extends StatelessWidget { const App({super.key}); @override Widget build(BuildContext c)=>MaterialApp(debugShowCheckedModeBanner:false,title:'My Progress',theme:ThemeData(brightness:Brightness.dark,scaffoldBackgroundColor:bg,colorScheme:const ColorScheme.dark(primary:blue,secondary:mint),useMaterial3:true),locale:const Locale('ar'), supportedLocales:const [Locale('ar')], localizationsDelegates:GlobalMaterialLocalizations.delegates, home:const Home()); }
