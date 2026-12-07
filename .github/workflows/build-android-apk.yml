@@ -19,6 +19,46 @@ jobs:
           cache: true
       - name: Generate Android project
         run: flutter create --platforms=android --org com.bassem.myprogress --project-name my_progress .
+      - name: Configure Firebase Android app
+        env:
+          FIREBASE_ANDROID_GOOGLE_SERVICES_JSON: ${{ secrets.FIREBASE_ANDROID_GOOGLE_SERVICES_JSON }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+
+          raw = os.environ.get("FIREBASE_ANDROID_GOOGLE_SERVICES_JSON", "").strip()
+          if not raw:
+              raise SystemExit("Missing FIREBASE_ANDROID_GOOGLE_SERVICES_JSON GitHub Actions secret. Add the google-services.json contents from the Firebase Android app registered as com.bassem.myprogress.my_progress.")
+
+          app_dir = Path("android_app/android/app")
+          app_dir.mkdir(parents=True, exist_ok=True)
+          (app_dir / "google-services.json").write_text(raw + "\\n")
+
+          settings = Path("android_app/android/settings.gradle.kts")
+          if not settings.exists():
+              raise SystemExit("Generated settings.gradle.kts was not found")
+          text = settings.read_text()
+          plugin = '    id("com.google.gms.google-services") version "4.4.4" apply false\\n'
+          if 'com.google.gms.google-services' not in text:
+              if "plugins {" not in text:
+                  raise SystemExit("Could not find plugins block in settings.gradle.kts")
+              text = text.replace("plugins {", "plugins {\\n" + plugin, 1)
+              settings.write_text(text)
+
+          app_gradle = Path("android_app/android/app/build.gradle.kts")
+          if not app_gradle.exists():
+              raise SystemExit("Generated app/build.gradle.kts was not found")
+          text = app_gradle.read_text()
+          app_plugin = '    id("com.google.gms.google-services")\\n'
+          if 'id("com.google.gms.google-services")' not in text:
+              if "plugins {" not in text:
+                  raise SystemExit("Could not find plugins block in app/build.gradle.kts")
+              text = text.replace("plugins {", "plugins {\\n" + app_plugin, 1)
+              app_gradle.write_text(text)
+
+          print("Firebase Android configuration installed (file is not committed).")
+          PY
       - name: Enable core library desugaring
         working-directory: .
         run: |
