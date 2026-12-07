@@ -4,8 +4,8 @@ import { getMessaging } from 'firebase-admin/messaging';
 const serviceAccountRaw = process.env.FIREBASE_SERVICE_ACCOUNT;
 const topic = 'my_progress_device';
 
-if (!serviceAccountRaw || !token) {
-  console.error('Missing FIREBASE_SERVICE_ACCOUNT or FCM_DEVICE_TOKEN GitHub secret.');
+if (!serviceAccountRaw) {
+  console.error('Missing FIREBASE_SERVICE_ACCOUNT GitHub secret.');
   process.exit(1);
 }
 
@@ -55,10 +55,9 @@ try {
   };
 
   const result = await getMessaging().send(message);
-  console.log(`Notification sent successfully: ${result}`);
+  console.log(`Notification sent successfully to topic ${topic}: ${result}`);
 } catch (error) {
   const code = error?.code || 'unknown';
-
-  console.error(`Topic notification failed (${code}): ${error?.message || 'Unknown Firebase error'}`);\n\n  // Keep the workflow visibly failed: a rejected notification must never look successful.
+  console.error(`Topic notification failed (${code}): ${error?.message || 'Unknown Firebase error'}`);
   process.exitCode = 1;
 }
