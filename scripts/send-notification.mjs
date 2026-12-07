@@ -2,7 +2,7 @@ import { initializeApp, cert } from 'firebase-admin/app';
 import { getMessaging } from 'firebase-admin/messaging';
 
 const serviceAccountRaw = process.env.FIREBASE_SERVICE_ACCOUNT;
-const token = process.env.FCM_DEVICE_TOKEN;
+const topic = 'my_progress_device';
 
 if (!serviceAccountRaw || !token) {
   console.error('Missing FIREBASE_SERVICE_ACCOUNT or FCM_DEVICE_TOKEN GitHub secret.');
@@ -32,7 +32,7 @@ try {
 
   const isFriday = weekday === 'Friday';
   const message = {
-    token,
+    topic,
     notification: {
       title: isFriday ? '📊 تقرير أسبوعك جاهز للمراجعة' : '🚀 وقت متابعة تقدمك',
       body: isFriday
@@ -59,20 +59,6 @@ try {
 } catch (error) {
   const code = error?.code || 'unknown';
 
-  if (
-    code === 'messaging/registration-token-not-registered' ||
-    code === 'messaging/invalid-registration-token'
-  ) {
-    console.error('FCM_TOKEN_EXPIRED: Firebase no longer recognizes the saved device token.');
-    console.error('On your phone, open My Progress and press "تفعيل الإشعارات" again.');
-    console.error('Then press "نسخ رمز ربط هذا الجهاز" and replace the GitHub Actions secret FCM_DEVICE_TOKEN with the new token.');
-    console.error('Do not change FIREBASE_SERVICE_ACCOUNT; this error is about the phone token, not the service-account credentials.');
-  } else if (code === 'messaging/invalid-argument') {
-    console.error('FCM_INVALID_ARGUMENT: Check that FCM_DEVICE_TOKEN contains only the raw token, without quotes or spaces.');
-  } else {
-    console.error(`Notification failed (\${code}): ${error?.message || 'Unknown Firebase error'}`);
-  }
-
-  // Keep the workflow visibly failed: a rejected notification must never look successful.
+  console.error(`Topic notification failed (${code}): ${error?.message || 'Unknown Firebase error'}`);\n\n  // Keep the workflow visibly failed: a rejected notification must never look successful.
   process.exitCode = 1;
 }
