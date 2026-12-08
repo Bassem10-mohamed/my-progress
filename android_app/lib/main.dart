@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart' as flutter_localizations;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:intl/intl.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -30,7 +29,7 @@ class MyProgressApp extends StatelessWidget {
     debugShowCheckedModeBanner:false,title:'My Progress',
     theme:ThemeData(brightness:Brightness.dark,scaffoldBackgroundColor:bg,colorScheme:const ColorScheme.dark(primary:blue,secondary:mint),useMaterial3:true),
     locale:const Locale('ar'),supportedLocales:const [Locale('ar')],
-    localizationsDelegates:flutter_localizations.GlobalMaterialLocalizations.delegates,home:const HomePage());
+    home:const HomePage());
 }
 
 class HomePage extends StatefulWidget {
@@ -65,11 +64,20 @@ class _HomePageState extends State<HomePage> {
   Future<void> load() async {
     final p=await SharedPreferences.getInstance();
     final rp=p.getString('daily_plans_v2');
-    if(rp!=null){final m=Map<String,dynamic>.from(jsonDecode(rp));plans=m.map((k,v)=>MapEntry(k,(v as List).map((e)=>Map<String,dynamic>.from(e)).toList()));}
+    if (rp != null) {
+      final m = Map<String, dynamic>.from(jsonDecode(rp));
+      plans = m.map((k, v) => MapEntry(k, (v as List).map((e) => Map<String, dynamic>.from(e)).toList()));
+    }
     final rg=p.getString('my_goals_v1');
-    if(rg!=null)goals=(jsonDecode(rg) as List).map((e)=>Map<String,dynamic>.from(e)).toList();
-    final ro=p.getString('my_progress_data_v1');if(ro!=null)oldRecords=Map<String,dynamic>.from(jsonDecode(ro));
-    final ri=p.getString('weekly_income_received_v1');if(ri!=null)incomeReceived=Map<String,bool>.from(jsonDecode(ri));
+    if (rg != null) {
+      goals = (jsonDecode(rg) as List).map((e) => Map<String, dynamic>.from(e)).toList();
+    }
+    final ro=p.getString('my_progress_data_v1');if (ro != null) {
+      oldRecords = Map<String, dynamic>.from(jsonDecode(ro));
+    }
+    final ri=p.getString('weekly_income_received_v1');if (ri != null) {
+      incomeReceived = Map<String, bool>.from(jsonDecode(ri));
+    }
     focusMinutes=p.getInt('pomodoro_focus_minutes')??25;
     breakMinutes=p.getInt('pomodoro_break_minutes')??5;
     isBreak=p.getBool('pomodoro_is_break')??false;
@@ -77,9 +85,17 @@ class _HomePageState extends State<HomePage> {
     pomoRunning=p.getBool('pomodoro_running')??false;pomoEndMs=p.getInt('pomodoro_end_ms');
     if(pomoRunning&&pomoEndMs!=null){
       remainingSeconds=((pomoEndMs!-DateTime.now().millisecondsSinceEpoch)/1000).ceil();
-      if(remainingSeconds<=0){remainingSeconds=0;pomoRunning=false;}else{schedulePomoNotice();startPomoTicker();}
+      if (remainingSeconds <= 0) {
+        remainingSeconds = 0;
+        pomoRunning = false;
+      } else {
+        schedulePomoNotice();
+        startPomoTicker();
+      }
     }
-    if(mounted)setState(()=>loading=false);
+    if (mounted) {
+      setState(() => loading = false);
+    }
     await schedulePlan();
   }
   Future<void> savePlans() async {final p=await SharedPreferences.getInstance();await p.setString('daily_plans_v2',jsonEncode(plans));}
@@ -110,21 +126,31 @@ class _HomePageState extends State<HomePage> {
         TextFormField(controller:mins,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'المدة بالدقائق'),
           validator:(v){final n=int.tryParse(v??'');return n==null||n<1||n>1440?'أدخل مدة من 1 إلى 1440':null;}),
         ListTile(contentPadding:EdgeInsets.zero,title:const Text('وقت البداية'),subtitle:Text(start.format(ctx)),trailing:const Icon(Icons.schedule,color:mint),
-          onTap:()async{final t=await showTimePicker(context:ctx,initialTime:start);if(t!=null)refresh(()=>start=t);}),
+          onTap:()async{final t=await showTimePicker(context:ctx,initialTime:start);if (t != null) {
+              refresh(() => start = t);
+            }}),
         DropdownButtonFormField<String>(value:priority,decoration:const InputDecoration(labelText:'الأولوية'),
           items:const [DropdownMenuItem(value:'عالية',child:Text('عالية')),DropdownMenuItem(value:'متوسطة',child:Text('متوسطة')),DropdownMenuItem(value:'منخفضة',child:Text('منخفضة'))],
-          onChanged:(v){if(v!=null)refresh(()=>priority=v);}),
+          onChanged:(v){if (v != null) {
+              refresh(() => priority = v);
+            }}),
       ]))),
       actions:[
         TextButton(onPressed:()=>Navigator.pop(dc),child:const Text('إلغاء')),
         FilledButton(onPressed:()async{
-          if(!form.currentState!.validate())return;
+          if (!form.currentState!.validate()) {
+            return;
+          }
           final item=<String,dynamic>{'id':old?['id']??newId(),'title':title.text.trim(),'duration':int.parse(mins.text),
             'start':start.hour.toString().padLeft(2,'0')+':'+start.minute.toString().padLeft(2,'0'),'priority':priority};
           final list=plan;final i=list.indexWhere((e)=>e['id']==old?['id']);
           if(old==null||i<0){list.add(item);}else{list[i]=item;}
           list.sort((a,b)=>(a['start'] as String).compareTo(b['start'] as String));plans[planKey]=list;
-          await savePlans();if(mounted)setState((){});await schedulePlan();if(dc.mounted)Navigator.pop(dc);
+          await savePlans();if (mounted) {
+            setState(() {});
+          }await schedulePlan();if (dc.mounted) {
+            Navigator.pop(dc);
+          }
         },child:const Text('حفظ')),
       ],
     )));
@@ -138,7 +164,9 @@ class _HomePageState extends State<HomePage> {
     for(var i=0;i<items.length&&i<100;i++){
       final t=(items[i]['start'] as String).split(':').map(int.parse).toList();
       final when=DateTime(planDate.year,planDate.month,planDate.day,t[0],t[1]);
-      if(!when.isAfter(DateTime.now()))continue;
+      if (!when.isAfter(DateTime.now())) {
+        continue;
+      }
       await notices.zonedSchedule(20000+i,'موعد نشاطك الآن 🚀','حان وقت: '+(items[i]['title'] as String),
         tz.TZDateTime.from(when,tz.local),
         const NotificationDetails(android:AndroidNotificationDetails('planned_activities','مواعيد الأنشطة',channelDescription:'تذكيرات أنشطتك اليومية',importance:Importance.high,priority:Priority.high)),
@@ -174,13 +202,17 @@ class _HomePageState extends State<HomePage> {
         TextField(controller:b,keyboardType:TextInputType.number,decoration:const InputDecoration(labelText:'مدة الراحة بالدقائق'))]),
       actions:[TextButton(onPressed:()=>Navigator.pop(dc),child:const Text('إلغاء')),
         FilledButton(onPressed:()async{final fn=int.tryParse(f.text),bn=int.tryParse(b.text);
-          if(fn==null||bn==null||fn<1||fn>180||bn<1||bn>60)return;
+          if (fn == null || bn == null || fn < 1 || fn > 180 || bn < 1 || bn > 60) {
+            return;
+          }
           focusMinutes=fn;breakMinutes=bn;isBreak=false;pomoRunning=false;pomoEndMs=null;remainingSeconds=fn*60;pomoTimer?.cancel();
           await notices.cancel(9000);await savePomo();if(mounted)setState((){});if(dc.mounted)Navigator.pop(dc);},child:const Text('حفظ'))]));
     f.dispose();b.dispose();
   }
   Future<void> schedulePomoNotice() async {
-    if(!pomoRunning||pomoEndMs==null)return;
+    if (!pomoRunning || pomoEndMs == null) {
+      return;
+    }
     final end=DateTime.fromMillisecondsSinceEpoch(pomoEndMs!);if(!end.isAfter(DateTime.now()))return;
     await notices.zonedSchedule(9000,isBreak?'انتهت الراحة ☕':'انتهت جلسة التركيز 🎉',
       isBreak?'حان وقت العودة للتركيز.':'أحسنت! خذ استراحة قصيرة.',
@@ -286,8 +318,10 @@ class _HomePageState extends State<HomePage> {
           if(items.isEmpty)Container(width:double.infinity,padding:const EdgeInsets.all(18),decoration:BoxDecoration(color:panel2,borderRadius:BorderRadius.circular(14)),
             child:const Column(children:[Icon(Icons.event_note,color:muted,size:30),SizedBox(height:8),Text('لسه مفيش أنشطة في الخطة',style:TextStyle(color:muted)),Text('أضف أول نشاط وحدد وقته ومدته',style:TextStyle(color:muted,fontSize:10))]))
           else ReorderableListView.builder(shrinkWrap:true,physics:const NeverScrollableScrollPhysics(),itemCount:items.length,
-            onReorder:(oldIndex,newIndex)async{
-              final list=plan;if(newIndex>oldIndex)newIndex--;final item=list.removeAt(oldIndex);list.insert(newIndex,item);
+            onReorderItem:(oldIndex,newIndex)async{
+              final list=plan;
+              final item=list.removeAt(oldIndex);
+              list.insert(newIndex,item);
               plans[planKey]=list;await savePlans();if(mounted)setState((){});await schedulePlan();
             },
             itemBuilder:(context,i){
@@ -339,7 +373,14 @@ class _HomePageState extends State<HomePage> {
                     PopupMenuItem(value:'doing',child:Text('بنعمله')),
                     PopupMenuItem(value:'done',child:Text('اتعمل')),
                   ]),
-                PopupMenuButton<String>(icon:const Icon(Icons.more_vert,size:19),onSelected:(v){if(v=='edit')editGoal(g);if(v=='delete')deleteGoal(g['id'] as String);},
+                PopupMenuButton<String>(icon:const Icon(Icons.more_vert,size:19),onSelected:(v){
+                    if (v == 'edit') {
+                      editGoal(g);
+                    }
+                    if (v == 'delete') {
+                      deleteGoal(g['id'] as String);
+                    }
+                  },
                   itemBuilder:(context)=>const[PopupMenuItem(value:'edit',child:Text('تعديل الهدف')),PopupMenuItem(value:'delete',child:Text('حذف الهدف'))]),
               ]));
           }),
