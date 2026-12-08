@@ -56,7 +56,7 @@ class _HomePageState extends State<HomePage> {
   String newId()=>DateTime.now().microsecondsSinceEpoch.toString();
 
   @override void initState(){super.initState();
-    clockTimer=Timer.periodic(const Duration(seconds:1),(_){if(mounted)setState(()=>now=DateTime.now());});
+    clockTimer=Timer.periodic(const Duration(seconds:1),(_){if (mounted) { setState(() => now = DateTime.now()); }});
     load();
   }
   @override void dispose(){clockTimer?.cancel();pomoTimer?.cancel();super.dispose();}
@@ -110,7 +110,7 @@ class _HomePageState extends State<HomePage> {
 
   Future<void> chooseDate() async {
     final d=await showDatePicker(context:context,initialDate:planDate,firstDate:DateUtils.dateOnly(DateTime.now()),lastDate:DateTime(2035));
-    if(d!=null){setState(()=>planDate=DateUtils.dateOnly(d));await schedulePlan();}
+    if (d != null) { setState(() => planDate = DateUtils.dateOnly(d)); await schedulePlan(); }
   }
   Future<void> editActivity({Map<String,dynamic>? old}) async {
     final title=TextEditingController(text:old?['title'] as String? ?? '');
@@ -156,10 +156,10 @@ class _HomePageState extends State<HomePage> {
     )));
     title.dispose();mins.dispose();
   }
-  Future<void> deleteActivity(String id) async {final list=plan..removeWhere((e)=>e['id']==id);plans[planKey]=list;await savePlans();if(mounted)setState((){});await schedulePlan();}
+  Future<void> deleteActivity(String id) async {final list=plan..removeWhere((e)=>e['id']==id);plans[planKey]=list;await savePlans();if (mounted) { setState(() {}); } await schedulePlan();}
   Future<void> schedulePlan() async {
     for(var i=0;i<100;i++){await notices.cancel(20000+i);}
-    if(planDate.isBefore(DateUtils.dateOnly(DateTime.now())))return;
+    if (planDate.isBefore(DateUtils.dateOnly(DateTime.now()))) { return; }
     final items=plan;
     for(var i=0;i<items.length&&i<100;i++){
       final t=(items[i]['start'] as String).split(':').map(int.parse).toList();
@@ -179,8 +179,8 @@ class _HomePageState extends State<HomePage> {
     await showDialog<void>(context:context,builder:(dc)=>AlertDialog(backgroundColor:panel,title:const Text('إضافة هدف'),
       content:Form(key:form,child:TextFormField(controller:c,autofocus:true,decoration:const InputDecoration(labelText:'اسم الهدف'),validator:(v)=>v==null||v.trim().isEmpty?'اكتب الهدف':null)),
       actions:[TextButton(onPressed:()=>Navigator.pop(dc),child:const Text('إلغاء')),
-        FilledButton(onPressed:()async{if(!form.currentState!.validate())return;goals.add({'id':newId(),'title':c.text.trim(),'status':'pending'});
-          await saveGoals();if(mounted)setState((){});if(dc.mounted)Navigator.pop(dc);},child:const Text('إضافة'))]));
+        FilledButton(onPressed:()async{if (!form.currentState!.validate()) { return; } goals.add({'id':newId(),'title':c.text.trim(),'status':'pending'});
+          await saveGoals();if (mounted) { setState(() {}); } if (dc.mounted) { Navigator.pop(dc); }},child:const Text('إضافة'))]));
     c.dispose();
   }
   Future<void> editGoal(Map<String,dynamic> g) async {
@@ -188,11 +188,11 @@ class _HomePageState extends State<HomePage> {
     await showDialog<void>(context:context,builder:(dc)=>AlertDialog(backgroundColor:panel,title:const Text('تعديل الهدف'),
       content:TextField(controller:c,decoration:const InputDecoration(labelText:'اسم الهدف')),
       actions:[TextButton(onPressed:()=>Navigator.pop(dc),child:const Text('إلغاء')),
-        FilledButton(onPressed:()async{if(c.text.trim().isEmpty)return;g['title']=c.text.trim();await saveGoals();if(mounted)setState((){});if(dc.mounted)Navigator.pop(dc);},child:const Text('حفظ'))]));
+        FilledButton(onPressed:()async{if (c.text.trim().isEmpty) { return; } g['title'] = c.text.trim();await saveGoals();if (mounted) { setState(() {}); } if (dc.mounted) { Navigator.pop(dc); }},child:const Text('حفظ'))]));
     c.dispose();
   }
-  Future<void> setGoalStatus(Map<String,dynamic> g,String s) async {g['status']=s;await saveGoals();if(mounted)setState((){});}
-  Future<void> deleteGoal(String id) async {goals.removeWhere((g)=>g['id']==id);await saveGoals();if(mounted)setState((){});}
+  Future<void> setGoalStatus(Map<String,dynamic> g,String s) async {g['status']=s;await saveGoals();if (mounted) { setState(() {}); }}
+  Future<void> deleteGoal(String id) async {goals.removeWhere((g)=>g['id']==id);await saveGoals();if (mounted) { setState(() {}); }}
 
   Future<void> pomoSettings() async {
     final f=TextEditingController(text:focusMinutes.toString()),b=TextEditingController(text:breakMinutes.toString());
@@ -206,14 +206,14 @@ class _HomePageState extends State<HomePage> {
             return;
           }
           focusMinutes=fn;breakMinutes=bn;isBreak=false;pomoRunning=false;pomoEndMs=null;remainingSeconds=fn*60;pomoTimer?.cancel();
-          await notices.cancel(9000);await savePomo();if(mounted)setState((){});if(dc.mounted)Navigator.pop(dc);},child:const Text('حفظ'))]));
+          await notices.cancel(9000);await savePomo();if (mounted) { setState(() {}); } if (dc.mounted) { Navigator.pop(dc); }},child:const Text('حفظ'))]));
     f.dispose();b.dispose();
   }
   Future<void> schedulePomoNotice() async {
     if (!pomoRunning || pomoEndMs == null) {
       return;
     }
-    final end=DateTime.fromMillisecondsSinceEpoch(pomoEndMs!);if(!end.isAfter(DateTime.now()))return;
+    final end=DateTime.fromMillisecondsSinceEpoch(pomoEndMs!);if (!end.isAfter(DateTime.now())) { return; }
     await notices.zonedSchedule(9000,isBreak?'انتهت الراحة ☕':'انتهت جلسة التركيز 🎉',
       isBreak?'حان وقت العودة للتركيز.':'أحسنت! خذ استراحة قصيرة.',
       tz.TZDateTime.from(end,tz.local),
@@ -222,28 +222,28 @@ class _HomePageState extends State<HomePage> {
   }
   void startPomoTicker(){
     pomoTimer?.cancel();pomoTimer=Timer.periodic(const Duration(seconds:1),(_)async{
-      if(!pomoRunning||pomoEndMs==null)return;
+      if (!pomoRunning || pomoEndMs == null) { return; }
       final left=((pomoEndMs!-DateTime.now().millisecondsSinceEpoch)/1000).ceil();
       if(left<=0){pomoTimer?.cancel();if(mounted)setState((){remainingSeconds=0;pomoRunning=false;pomoEndMs=null;});await savePomo();}
-      else if(mounted)setState(()=>remainingSeconds=left);
+      else if (mounted) { setState(() => remainingSeconds = left); }
     });
   }
   Future<void> startPomo() async {
-    if(remainingSeconds<=0)remainingSeconds=(isBreak?breakMinutes:focusMinutes)*60;
+    if (remainingSeconds <= 0) { remainingSeconds = (isBreak ? breakMinutes : focusMinutes) * 60; }
     pomoRunning=true;pomoEndMs=DateTime.now().add(Duration(seconds:remainingSeconds)).millisecondsSinceEpoch;
-    await savePomo();await schedulePomoNotice();startPomoTicker();if(mounted)setState((){});
+    await savePomo();await schedulePomoNotice();startPomoTicker();if (mounted) { setState(() {}); }
   }
   Future<void> pausePomo() async {
-    if(pomoEndMs!=null)remainingSeconds=((pomoEndMs!-DateTime.now().millisecondsSinceEpoch)/1000).ceil().clamp(0,100000).toInt();
-    pomoRunning=false;pomoEndMs=null;pomoTimer?.cancel();await notices.cancel(9000);await savePomo();if(mounted)setState((){});
+    if (pomoEndMs != null) { remainingSeconds = ((pomoEndMs! - DateTime.now().millisecondsSinceEpoch) / 1000).ceil().clamp(0, 100000).toInt(); }
+    pomoRunning=false;pomoEndMs=null;pomoTimer?.cancel();await notices.cancel(9000);await savePomo();if (mounted) { setState(() {}); }
   }
   Future<void> resetPomo() async {
     pomoRunning=false;pomoEndMs=null;isBreak=false;remainingSeconds=focusMinutes*60;pomoTimer?.cancel();
-    await notices.cancel(9000);await savePomo();if(mounted)setState((){});
+    await notices.cancel(9000);await savePomo();if (mounted) { setState(() {}); }
   }
   Future<void> nextPomo() async {
     await notices.cancel(9000);isBreak=!isBreak;pomoRunning=false;pomoEndMs=null;
-    remainingSeconds=(isBreak?breakMinutes:focusMinutes)*60;await savePomo();if(mounted)setState((){});
+    remainingSeconds=(isBreak?breakMinutes:focusMinutes)*60;await savePomo();if (mounted) { setState(() {}); }
   }
 
   DateTime weekStart(DateTime d)=>DateUtils.dateOnly(d).subtract(Duration(days:d.weekday%7));
@@ -255,7 +255,7 @@ class _HomePageState extends State<HomePage> {
   }).length;
 
   @override Widget build(BuildContext context){
-    if(loading)return const Scaffold(body:Center(child:CircularProgressIndicator()));
+    if (loading) { return const Scaffold(body: Center(child: CircularProgressIndicator())); }
     return Scaffold(body:SafeArea(child:CustomScrollView(slivers:[
       SliverToBoxAdapter(child:header()),SliverToBoxAdapter(child:dateCard()),
       SliverToBoxAdapter(child:pomodoroCard()),SliverToBoxAdapter(child:planSection()),
@@ -322,7 +322,7 @@ class _HomePageState extends State<HomePage> {
               final list=plan;
               final item=list.removeAt(oldIndex);
               list.insert(newIndex,item);
-              plans[planKey]=list;await savePlans();if(mounted)setState((){});await schedulePlan();
+              plans[planKey]=list;await savePlans();if (mounted) { setState(() {}); }await schedulePlan();
             },
             itemBuilder:(context,i){
               final item=items[i],mins=(item['duration'] as num).toInt(),start=item['start'] as String;
@@ -407,7 +407,7 @@ class _HomePageState extends State<HomePage> {
           const Divider(color:Color(0xFF26364C),height:22),
           moneyRow('📚 التعليم وتطوير المهارات','60 ريال'),moneyRow('🏦 الادخار','20 ريال'),moneyRow('🎮 الترفيه','15 ريال'),moneyRow('🛟 الاحتياطي','5 ريال'),
           CheckboxListTile(value:incomeReceived[receivedKey]??false,onChanged:(v)async{
-            incomeReceived[receivedKey]=v??false;final p=await SharedPreferences.getInstance();await p.setString('weekly_income_received_v1',jsonEncode(incomeReceived));if(mounted)setState((){});
+            incomeReceived[receivedKey]=v??false;final p=await SharedPreferences.getInstance();await p.setString('weekly_income_received_v1',jsonEncode(incomeReceived));if (mounted) { setState(() {}); }
           },activeColor:mint,contentPadding:EdgeInsets.zero,dense:true,title:const Text('استلمت جائزة هذا الأسبوع',style:TextStyle(fontSize:12)),controlAffinity:ListTileControlAffinity.leading),
         ]))),
     ]);
