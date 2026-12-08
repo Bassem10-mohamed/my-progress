@@ -1,7 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 import 'package:flutter/material.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:flutter_localizations/flutter_localizations.dart' as flutter_localizations;
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:intl/intl.dart';
 import 'package:intl/date_symbol_data_local.dart';
@@ -30,7 +30,7 @@ class MyProgressApp extends StatelessWidget {
     debugShowCheckedModeBanner:false,title:'My Progress',
     theme:ThemeData(brightness:Brightness.dark,scaffoldBackgroundColor:bg,colorScheme:const ColorScheme.dark(primary:blue,secondary:mint),useMaterial3:true),
     locale:const Locale('ar'),supportedLocales:const [Locale('ar')],
-    localizationsDelegates:GlobalMaterialLocalizations.delegates,home:const HomePage());
+    localizationsDelegates:flutter_localizations.GlobalMaterialLocalizations.delegates,home:const HomePage());
 }
 
 class HomePage extends StatefulWidget {
