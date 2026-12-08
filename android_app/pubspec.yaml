@@ -1,14 +1,12 @@
 name: my_progress
-description: My Progress offline activity tracker
+description: My Progress offline activity and goal planner
 publish_to: "none"
-version: 1.0.0+1
+version: 1.0.0+2
 environment:
   sdk: ">=3.4.0 <4.0.0"
 dependencies:
   flutter:
     sdk: flutter
-  firebase_core: ^4.2.1
-  firebase_messaging: ^16.0.4
   flutter_localizations:
     sdk: flutter
   shared_preferences: ^2.5.3
