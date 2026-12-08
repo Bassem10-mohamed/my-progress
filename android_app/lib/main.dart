@@ -224,7 +224,7 @@ class _HomePageState extends State<HomePage> {
     pomoTimer?.cancel();pomoTimer=Timer.periodic(const Duration(seconds:1),(_)async{
       if (!pomoRunning || pomoEndMs == null) { return; }
       final left=((pomoEndMs!-DateTime.now().millisecondsSinceEpoch)/1000).ceil();
-      if(left<=0){pomoTimer?.cancel();if(mounted)setState((){remainingSeconds=0;pomoRunning=false;pomoEndMs=null;});await savePomo();}
+      if (left <= 0) { pomoTimer?.cancel(); if (mounted) { setState(() { remainingSeconds = 0; pomoRunning = false; pomoEndMs = null; }); } await savePomo(); }
       else if (mounted) { setState(() => remainingSeconds = left); }
     });
   }
